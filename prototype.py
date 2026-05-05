@@ -1,8 +1,6 @@
 import csv, random
 import string
 
-
-
 #create a parser function
 
 def _profile_parser(profile_string):
@@ -202,6 +200,48 @@ def _feedback_parser(feedback_string):
 
     return feedback_lib
 
+def present_case(active_case):
+    print("Case 01:")
+    print("-"*50)
+
+    if active_case.symptoms[0]['duration'] == 1:
+        time = "1 day"
+    elif active_case.symptoms[0]['duration'] > 1 and active_case.symptoms[0]['duration'] < 7:
+        count = round(active_case.symptoms[0]['duration'])
+        time = f"{count} days"
+    elif active_case.symptoms[0]['duration'] >= 7 and active_case.symptoms[0]['duration'] < 30:
+        count = round(active_case.symptoms[0]['duration'] / 7)
+        time = f"{count} weeks"
+    elif active_case.symptoms[0]['duration'] >= 30 and active_case.symptoms[0]['duration'] < 365:
+        count = round(active_case.symptoms[0]['duration'] / 30)
+        time = f"{count} months"
+    elif active_case.symptoms[0]['duration'] >= 365:
+        count = round(active_case.symptoms[0]['duration'] / 365)
+        time = f"{count} years"
+
+    print(f"A {active_case.profile['age']} {active_case.profile['sex']} presents to the emergency department with {active_case.symptoms[0]['chief_complaint'].replace('_', ' ')} for {time}.")
+
+    ## History of Presenting Complaint
+
+    print("History of Presenting Complaint:")
+
+    for symptom in active_case.symptoms:
+
+        print(f"- {symptom['chief_complaint'].replace('_', ' ')}: {symptom['character'].replace('_', ' ')}, location: {symptom['location'].replace('_', ' ')}, exacerbated by: {symptom['exacerbating_factors'].replace('_', ' ')}, relieved by: {symptom['relieving_factors'].replace('_', ' ')}, and is currently {symptom['severity'].replace('_', ' ')} out of 10 in severity.")
+
+
+    ## Initial Findings
+
+    print("Initial Findings:")
+
+    for vitals in active_case.profile:
+        if vitals == 'age' or vitals == 'sex' or vitals == 'ttk':
+         continue
+
+        print(f"- {vitals.replace('_', ' ').title()}: {active_case.profile[vitals]}")
+
+    print("-"*50)
+
 def order_lab_tests(active_case):
     more_tests = "yes"
 
@@ -212,17 +252,13 @@ def order_lab_tests(active_case):
         random.shuffle(available_labs)
 
         print("Available Laboratory Tests:")
-        print("-"*50)
-
 
         operational_map = {}
-
         k = 1
 
         for modality in sorted(available_modalitys):
 
             print(f"- {modality.replace('_', ' ')}")
-
 
             for i, lab in enumerate(available_labs):
                 if modality == available_labs[i]['modality']:
@@ -247,11 +283,36 @@ def order_lab_tests(active_case):
             test_name = operational_map.get(order)
             for lab in available_labs:
                 if lab['test_name'] == test_name:
-                    print(f"- {lab['test_name'].replace('_', ' ')}: {lab['value']} {lab['unit']} ({lab['clinical_interpretation'].replace('_', ' ')})")
+                    print(f"- {lab['test_name'].replace('_', ' ')}: {lab['value'].replace('_', ' ')} {lab['unit']} ({lab['clinical_interpretation'].replace('_', ' ')})")
+        print(active_case.profile['ttk'])
+
+        active_case.profile['ttk'] -= sum(lab['time_penalty_cost'] for order in lab_orders for lab in available_labs if lab['test_name'] == operational_map.get(order))
+        
+        print(f"Time to critical condition is now: {active_case.profile['ttk']} minutes")
         
         more_tests = input("Do you want to order more tests? (yes/no): ").lower().strip()
 
+def make_diagnosis(active_case):
+    print("What is your diagnosis?:")
 
+    available_diagnoses = random.shuffle(active_case.diagnosis)
+
+    diagnosis_map = {}
+
+    k = 1
+
+    for diagnosis in active_case.diagnosis:
+        print(f"{k}. {diagnosis['pathology'].replace('_', ' ')}")
+        diagnosis_map[k] = diagnosis['pathology']
+        k += 1
+
+    diagnosis_input = int(input("Enter the number corresponding to your diagnosis: "))
+
+    selected_diagnosis = diagnosis_map.get(diagnosis_input)
+    if selected_diagnosis == active_case.diagnosis[0]['pathology']:
+        print("Correct diagnosis!")
+    else:
+        print(f"Incorrect diagnosis. The correct diagnosis was: {active_case.diagnosis[0]['pathology'].replace('_', ' ')}")
 
 
 #create a clinical case object for storing each case and its attributes
@@ -263,7 +324,7 @@ class clinical_case:
         self.symptoms = _symptoms_parser(piped_row['HPI_Matrix'])
         self.exams = _exams_parser(piped_row['EXAM_Matrix'])
         self.labs = _labs_parser(piped_row['LAB_Matrix'])
-        self.distractors = _distractors_parser(piped_row['DISTRACTOR_Matrix'])
+        self.distractors = _labs_parser(piped_row['DISTRACTOR_Matrix'])
         self.diagnosis = _diagnosis_parser(piped_row['DDX_Matrix'])
         self.management = _management_parser(piped_row['MNG_Matrix'])
         self.feedback = _feedback_parser(piped_row['EDU_Matrix'])
@@ -297,46 +358,44 @@ active_case = random.choice(case_lib)
 
 ## Case Presentation
 
-print("Case 01:")
-print("-"*50)
-
-if active_case.symptoms[0]['duration'] == 1:
-    time = "1 day"
-elif active_case.symptoms[0]['duration'] > 1 and active_case.symptoms[0]['duration'] < 7:
-    count = round(active_case.symptoms[0]['duration'])
-    time = f"{count} days"
-elif active_case.symptoms[0]['duration'] >= 7 and active_case.symptoms[0]['duration'] < 30:
-    count = round(active_case.symptoms[0]['duration'] / 7)
-    time = f"{count} weeks"
-elif active_case.symptoms[0]['duration'] >= 30 and active_case.symptoms[0]['duration'] < 365:
-    count = round(active_case.symptoms[0]['duration'] / 30)
-    time = f"{count} months"
-elif active_case.symptoms[0]['duration'] >= 365:
-    count = round(active_case.symptoms[0]['duration'] / 365)
-    time = f"{count} years"
-
-print(f"A {active_case.profile['age']} {active_case.profile['sex']} presents to the emergency department with {active_case.symptoms[0]['chief_complaint'].replace('_', ' ')} for {time}.")
-
-## History of Presenting Complaint
-
-print("History of Presenting Complaint:")
-
-for symptom in active_case.symptoms:
-
-    print(f"- {symptom['chief_complaint'].replace('_', ' ')}: {symptom['character'].replace('_', ' ')}, location: {symptom['location'].replace('_', ' ')}, exacerbated by: {symptom['exacerbating_factors'].replace('_', ' ')}, relieved by: {symptom['relieving_factors'].replace('_', ' ')}, and is currently {symptom['severity'].replace('_', ' ')} out of 10 in severity.")
-
-
-## Initial Findings
-
-print("Initial Findings:")
-
-for vitals in active_case.profile:
-    if vitals == 'age' or vitals == 'sex' or vitals == 'ttk':
-        continue
-
-    print(f"- {vitals.replace('_', ' ').title()}: {active_case.profile[vitals]}")
-
+present_case(active_case)
 
 ## Actual and Distractor Laboratory Test Order Matrix
 
-order_lab_tests(active_case)
+active_case.profile['ttk'] += 400
+
+user_input = input("Are you ready to order laboratory tests? (yes/no): ").lower().strip()
+
+if user_input == "yes":
+    order_lab_tests(active_case)
+
+print("-"*50)
+
+make_diagnosis(active_case)
+
+### Now management time
+
+print("="*50)
+
+print("Now, let's move on to management.")
+
+available_management = active_case.management
+random.shuffle(available_management)
+
+k = 1
+management_map = {}
+
+for items in available_management:
+    print(f"{k}. {items['intervention'].replace('_', ' ')}")
+    management_map[k] = items['intervention']
+    k += 1
+
+selected_managements = input("Enter the numbers corresponding to your chosen management interventions, separated by commas: (e.g. 1,3,5): ").split(",")
+
+print("You have selected the following management interventions:")
+
+for selection in selected_managements:
+    intervention = management_map.get(int(selection.strip()))
+    for management in available_management:
+        if management['intervention'] == intervention:
+            print(f"- {intervention.replace('_', ' ')}: {management['phase_tag'].replace('_', ' ')}")
