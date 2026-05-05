@@ -108,7 +108,26 @@ def _labs_parser(labs_string):
     return lab_lib
 
 def _diagnosis_parser(diagnosis_string):
-    return diagnosis_string.split('|')
+
+    diagnosis_lib = []
+
+    diagnosis_list = diagnosis_string.split('||')
+
+    for diagnosis_list in diagnosis_list:
+        parameters = [parameter.strip() for parameter in diagnosis_list.split('|')]
+
+        if len(parameters) < 3:
+            continue
+
+        diagnosis_profile = {
+            'pathology': parameters[0],
+            'logic_gate': parameters[1],
+            'error_rationale': parameters[2],
+        }
+
+        diagnosis_lib.append(diagnosis_profile)
+
+    return diagnosis_lib
 
 def _management_parser(management_string):
     return management_string.split('|')
@@ -150,5 +169,6 @@ for case in case_lib:
     print(case.symptoms)
     print(case.exams)
     print(case.labs)
+    print(case.diagnosis)
 
     break

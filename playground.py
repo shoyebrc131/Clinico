@@ -1,49 +1,44 @@
 import csv
 import random
 
-from prototype import _symptoms_parser
-
 case_lib = []
 
-def _exams_parser(exams_string):
+def _diagnosis_parser(diagnosis_string):
 
-    exam_lib = []
+    diagnosis_lib = []
 
-    exam_list = exams_string.split('||')
+    diagnosis_list = diagnosis_string.split('||')
 
-    for exam_list in exam_list:
-        parameters = [parameter.strip() for parameter in exam_list.split('|')]
+    for diagnosis_list in diagnosis_list:
+        parameters = [parameter.strip() for parameter in diagnosis_list.split('|')]
 
-        if len(parameters) < 5:
+        if len(parameters) < 3:
             continue
 
-        exam_profile = {
-            'physiological_system': parameters[0],
-            'examination': parameters[1],
-            'findings': parameters[2],
-            'priority': parameters[3],
-            'notes': parameters[4]
+        diagnosis_profile = {
+            'pathology': parameters[0],
+            'logic_gate': parameters[1],
+            'error_rationale': parameters[2],
         }
 
-        exam_lib.append(exam_profile)
+        diagnosis_lib.append(diagnosis_profile)
 
-    return exam_lib
+    return diagnosis_lib
 
 class clinical_case:
     def __init__(self, piped_row):
 #        self.id = piped_row['META_ID']
 #        self.profile = _profile_parser(piped_row['BASE_Matrix'])
 #        self.symptoms = _symptoms_parser(piped_row['HPI_Matrix'])
-         self.exams = _exams_parser(piped_row['EXAM_Matrix'])
+#        self.exams = _exams_parser(piped_row['EXAM_Matrix'])
 #        self.labs = _labs_parser(piped_row['LAB_Matrix'])
-#        self.diagnosis = _diagnosis_parser(piped_row['DDX_Matrix'])
+        self.diagnosis = _diagnosis_parser(piped_row['DDX_Matrix'])
 #        self.management = _management_parser(piped_row['MNG_Matrix'])
 #        self.feedback = _feedback_parser(piped_row['EDU_Matrix'])
 #        self.time_to_critical = self.profile['ttk']
 
 with open('clinico.tsv', 'r') as file:
     reader = csv.DictReader(file, delimiter='\t')
-    print()
 
     #pass each row through the clinical case object and add it to the library
     for row in reader:
@@ -52,4 +47,5 @@ with open('clinico.tsv', 'r') as file:
 
 
 for case in case_lib:
-    print(case.exams)
+    print(case.diagnosis)
+    break
