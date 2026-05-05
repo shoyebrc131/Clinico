@@ -130,7 +130,30 @@ def _diagnosis_parser(diagnosis_string):
     return diagnosis_lib
 
 def _management_parser(management_string):
-    return management_string.split('|')
+
+
+    management_lib = []
+
+    management_list = management_string.split('||')
+
+    for management_list in management_list:
+        parameters = [parameter.strip() for parameter in management_list.split('|')]
+
+        if len(parameters) < 3:
+            continue
+
+        management_profile = {
+            'phase_tag': parameters[0],
+            'intervention': parameters[1],
+            'route_of_administration': parameters[2],
+            'dosing': parameters[3],
+            'protocol': parameters[4],
+            'mechanism_of_action': parameters[5]
+        }
+
+        management_lib.append(management_profile)
+
+    return management_lib
 
 def _feedback_parser(feedback_string):
     return feedback_string.split('|')
@@ -170,5 +193,6 @@ for case in case_lib:
     print(case.exams)
     print(case.labs)
     print(case.diagnosis)
+    print(case.management)
 
     break
