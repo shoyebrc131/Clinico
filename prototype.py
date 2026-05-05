@@ -1,4 +1,5 @@
 import csv, random
+import string
 
 
 
@@ -17,13 +18,13 @@ def _profile_parser(profile_string):
     ttk = int(profile_string[7])
 
     patient_profile = {
-        'age': (random.randint(int(age_min), int(age_max))),
+        'age': str(random.randint(int(age_min), int(age_max))) + ' years old',
         'sex': 'Male' if random.random() > float(profile_string[1]) else 'Female',
-        'heart_rate': (random.randint(int(hr_min), int(hr_max))),
-        'blood_pressure': (random.randint(int(bp_min), int(bp_max))),
-        'respiratory_rate': (random.randint(int(rr_min), int(rr_max))),
-        'temperature': round(random.uniform(float(temp_min), float(temp_max)), 1),
-        'spo2': (random.randint(int(spo2_min), int(spo2_max))),
+        'heart_rate': str(random.randint(int(hr_min), int(hr_max))) + ' bpm',
+        'blood_pressure': str(random.randint(int(bp_min), int(bp_max))) + ' mmHg',
+        'respiratory_rate': str(random.randint(int(rr_min), int(rr_max))) + ' breaths/min',
+        'temperature': str(round(random.uniform(float(temp_min), float(temp_max)), 1)) + ' °C',
+        'spo2': str(random.randint(int(spo2_min), int(spo2_max))) + ' %',
         'ttk': ttk
     }
 
@@ -82,7 +83,6 @@ def _exams_parser(exams_string):
 
 def _labs_parser(labs_string):
 
-
     lab_lib = []
 
     lab_list = labs_string.split('||')
@@ -106,6 +106,32 @@ def _labs_parser(labs_string):
         lab_lib.append(lab_profile)
 
     return lab_lib
+
+def _distractors_parser(distractors_string):
+
+    distractors_lib = []
+
+    distractors_list = distractors_string.split('||')
+
+    for distractors_list in distractors_list:
+        parameters = [parameter.strip() for parameter in distractors_list.split('|')]
+
+        if len(parameters) < 7:
+            continue
+
+        distractor_profile = {
+            'modality': parameters[0],
+            'tier': parameters[1],
+            'test_name': parameters[2],
+            'value': parameters[3],
+            'unit': parameters[4],
+            'clinical_interpretation': parameters[5],
+            'time_penalty_cost': int(parameters[6])
+        }
+
+        distractors_lib.append(distractor_profile)
+
+    return distractors_lib
 
 def _diagnosis_parser(diagnosis_string):
 
@@ -176,6 +202,58 @@ def _feedback_parser(feedback_string):
 
     return feedback_lib
 
+def order_lab_tests(active_case):
+    more_tests = "yes"
+
+    while more_tests == "yes":
+        available_labs = active_case.labs + active_case.distractors
+        available_modalitys = set(lab['modality'] for lab in available_labs)
+
+        random.shuffle(available_labs)
+
+        print("Available Laboratory Tests:")
+        print("-"*50)
+
+
+        operational_map = {}
+
+        k = 1
+
+        for modality in sorted(available_modalitys):
+
+            print(f"- {modality.replace('_', ' ')}")
+
+
+            for i, lab in enumerate(available_labs):
+                if modality == available_labs[i]['modality']:
+                    print(f"  {k}. {available_labs[i]['test_name'].replace('_', ' ')}")
+                    operational_map[k] = available_labs[i]['test_name']
+                    k += 1
+
+        print(operational_map)
+
+        lab_orders = [int(x.strip()) for x in input("Enter the numbers of the laboratory tests you would like to order, separated by commas: (e.g. 1,3,5): ").split(",")]
+
+        print("You have ordered the following laboratory tests:")
+        for order in lab_orders:
+            if order not in operational_map:
+                continue
+
+            print(f"- {operational_map.get(order, 'Test not found')}")
+
+        print("Here are your test results:")
+
+        for order in lab_orders:
+            test_name = operational_map.get(order)
+            for lab in available_labs:
+                if lab['test_name'] == test_name:
+                    print(f"- {lab['test_name'].replace('_', ' ')}: {lab['value']} {lab['unit']} ({lab['clinical_interpretation'].replace('_', ' ')})")
+        
+        more_tests = input("Do you want to order more tests? (yes/no): ").lower().strip()
+
+
+
+
 #create a clinical case object for storing each case and its attributes
 
 class clinical_case:
@@ -185,6 +263,7 @@ class clinical_case:
         self.symptoms = _symptoms_parser(piped_row['HPI_Matrix'])
         self.exams = _exams_parser(piped_row['EXAM_Matrix'])
         self.labs = _labs_parser(piped_row['LAB_Matrix'])
+        self.distractors = _distractors_parser(piped_row['DISTRACTOR_Matrix'])
         self.diagnosis = _diagnosis_parser(piped_row['DDX_Matrix'])
         self.management = _management_parser(piped_row['MNG_Matrix'])
         self.feedback = _feedback_parser(piped_row['EDU_Matrix'])
@@ -201,6 +280,12 @@ with open('clinico.tsv', 'r') as file:
 
     #pass each row through the clinical case object and add it to the library
     for row in reader:
+        # skip empty or repeated header rows and malformed entries
+        base = row.get('BASE_Matrix')
+        meta = row.get('META_ID')
+        if not base or not base.strip() or meta == 'META_ID':
+            continue
+
         case = clinical_case(row)
         case_lib.append(case)
 
@@ -210,12 +295,13 @@ active_case = random.choice(case_lib)
 #print(active_case.profile)
 #print(active_case.symptoms)
 
+## Case Presentation
 
 print("Case 01:")
 print("-"*50)
 
 if active_case.symptoms[0]['duration'] == 1:
-    time = "day"
+    time = "1 day"
 elif active_case.symptoms[0]['duration'] > 1 and active_case.symptoms[0]['duration'] < 7:
     count = round(active_case.symptoms[0]['duration'])
     time = f"{count} days"
@@ -229,13 +315,18 @@ elif active_case.symptoms[0]['duration'] >= 365:
     count = round(active_case.symptoms[0]['duration'] / 365)
     time = f"{count} years"
 
-print(f"A {active_case.profile['age']} year old {active_case.profile['sex']} presents to the emergency department with {active_case.symptoms[0]['chief_complaint'].replace('_', ' ')} for {time}.")
+print(f"A {active_case.profile['age']} {active_case.profile['sex']} presents to the emergency department with {active_case.symptoms[0]['chief_complaint'].replace('_', ' ')} for {time}.")
+
+## History of Presenting Complaint
 
 print("History of Presenting Complaint:")
 
 for symptom in active_case.symptoms:
 
     print(f"- {symptom['chief_complaint'].replace('_', ' ')}: {symptom['character'].replace('_', ' ')}, location: {symptom['location'].replace('_', ' ')}, exacerbated by: {symptom['exacerbating_factors'].replace('_', ' ')}, relieved by: {symptom['relieving_factors'].replace('_', ' ')}, and is currently {symptom['severity'].replace('_', ' ')} out of 10 in severity.")
+
+
+## Initial Findings
 
 print("Initial Findings:")
 
@@ -244,3 +335,8 @@ for vitals in active_case.profile:
         continue
 
     print(f"- {vitals.replace('_', ' ').title()}: {active_case.profile[vitals]}")
+
+
+## Actual and Distractor Laboratory Test Order Matrix
+
+order_lab_tests(active_case)
