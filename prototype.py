@@ -1,5 +1,6 @@
 import csv, random
 import string
+import time
 
 #create a parser function
 
@@ -88,7 +89,7 @@ def _labs_parser(labs_string):
     for lab_list in lab_list:
         parameters = [parameter.strip() for parameter in lab_list.split('|')]
 
-        if len(parameters) < 7:
+        if len(parameters) < 8:
             continue
 
         lab_profile = {
@@ -98,38 +99,13 @@ def _labs_parser(labs_string):
             'value': parameters[3],
             'unit': parameters[4],
             'clinical_interpretation': parameters[5],
-            'time_penalty_cost': int(parameters[6])
+            'time_penalty_cost': int(parameters[6]),
+            'rationale': parameters[7]
         }
 
         lab_lib.append(lab_profile)
 
     return lab_lib
-
-def _distractors_parser(distractors_string):
-
-    distractors_lib = []
-
-    distractors_list = distractors_string.split('||')
-
-    for distractors_list in distractors_list:
-        parameters = [parameter.strip() for parameter in distractors_list.split('|')]
-
-        if len(parameters) < 7:
-            continue
-
-        distractor_profile = {
-            'modality': parameters[0],
-            'tier': parameters[1],
-            'test_name': parameters[2],
-            'value': parameters[3],
-            'unit': parameters[4],
-            'clinical_interpretation': parameters[5],
-            'time_penalty_cost': int(parameters[6])
-        }
-
-        distractors_lib.append(distractor_profile)
-
-    return distractors_lib
 
 def _diagnosis_parser(diagnosis_string):
 
@@ -248,7 +224,6 @@ def order_lab_tests(active_case):
     while more_tests == "yes":
         available_labs = active_case.labs + active_case.distractors
         available_modalitys = set(lab['modality'] for lab in available_labs)
-
         random.shuffle(available_labs)
 
         print("Available Laboratory Tests:")
@@ -270,6 +245,7 @@ def order_lab_tests(active_case):
 
         lab_orders = [int(x.strip()) for x in input("Enter the numbers of the laboratory tests you would like to order, separated by commas: (e.g. 1,3,5): ").split(",")]
 
+        print("="*50)
         print("You have ordered the following laboratory tests:")
         for order in lab_orders:
             if order not in operational_map:
@@ -284,12 +260,8 @@ def order_lab_tests(active_case):
             for lab in available_labs:
                 if lab['test_name'] == test_name:
                     print(f"- {lab['test_name'].replace('_', ' ')}: {lab['value'].replace('_', ' ')} {lab['unit']} ({lab['clinical_interpretation'].replace('_', ' ')})")
-        print(active_case.profile['ttk'])
 
         active_case.profile['ttk'] -= sum(lab['time_penalty_cost'] for order in lab_orders for lab in available_labs if lab['test_name'] == operational_map.get(order))
-        
-        print(f"Time to critical condition is now: {active_case.profile['ttk']} minutes")
-        
         more_tests = input("Do you want to order more tests? (yes/no): ").lower().strip()
 
 def make_diagnosis(active_case):
@@ -313,6 +285,63 @@ def make_diagnosis(active_case):
         print("Correct diagnosis!")
     else:
         print(f"Incorrect diagnosis. The correct diagnosis was: {active_case.diagnosis[0]['pathology'].replace('_', ' ')}")
+
+    time.sleep(2)
+
+def manage_patient(active_case):
+    print("Now, let's move on to management.")
+
+    available_management = active_case.management
+    random.shuffle(available_management)
+
+    k = 1
+    management_map = {}
+
+    for items in available_management:
+        print(f"{k}. {items['intervention'].replace('_', ' ')}")
+        management_map[k] = items['intervention']
+        k += 1
+
+    selected_managements = input("Enter the numbers corresponding to your chosen management interventions, separated by commas: (e.g. 1,3,5): ").split(",")
+
+    print("You have selected the following management interventions:")
+
+    for selection in selected_managements:
+        intervention = management_map.get(int(selection.strip()))
+        for management in available_management:
+            if management['intervention'] == intervention:
+                print(f"- {intervention.replace('_', ' ')}: {management['phase_tag'].replace('_', ' ')}")
+
+    time.sleep(2)
+
+def generate_feedback(active_case):
+
+    print("="*50)
+
+    print("Congratulations on completing the case! Let's review your performance and the rationale behind the correct answers.")
+    time.sleep(2)
+    print("Feedback:")
+
+    print(f"- Pathology: {active_case.feedback[0]['meta_pathology'].replace('_', ' ')}")
+    print(f"- Difficulty: {active_case.feedback[0]['difficulty'].replace('_', ' ')}")
+    print(f"- Pathophysiology: {active_case.feedback[0]['pathophysiology'].replace('_', ' ')}")
+    print(f"- Positive Feedback: {active_case.feedback[0]['positive_feedback'].replace('_', ' ')}")
+    print(f"- Negative Feedback: {active_case.feedback[0]['negative_feedback'].replace('_', ' ')}")
+
+    time.sleep(10)
+    print("Lets review the laboratory tests that are relevant to this case and their rationales:")
+    for lab in active_case.labs:
+        print(f"- {lab['test_name'].replace('_', ' ')}: {lab['rationale'].replace('_', ' ')}")
+
+    time.sleep(10)
+    print(f"Lets review the management interventions for the {active_case.feedback[0]['meta_pathology'].replace('_', ' ')}:")
+    for management in active_case.management:
+        print(f"- {management['intervention'].replace('_', ' ')}")
+        print(f"  Phase: {management['phase_tag'].replace('_', ' ')}")
+        print(f"  Route of Administration: {management['route_of_administration'].replace('_', ' ')}")
+        print(f"  Dosing: {management['dosing'].replace('_', ' ')}")
+        print(f"  Protocol: {management['protocol'].replace('_', ' ')}")
+        print(f"  Mechanism of Action: {management['mechanism_of_action'].replace('_', ' ')}")
 
 
 #create a clinical case object for storing each case and its attributes
@@ -352,10 +381,6 @@ with open('clinico.tsv', 'r') as file:
 
 active_case = random.choice(case_lib)
 
-#print(active_case.id)
-#print(active_case.profile)
-#print(active_case.symptoms)
-
 ## Case Presentation
 
 present_case(active_case)
@@ -377,25 +402,7 @@ make_diagnosis(active_case)
 
 print("="*50)
 
-print("Now, let's move on to management.")
+manage_patient(active_case)
 
-available_management = active_case.management
-random.shuffle(available_management)
+generate_feedback(active_case)
 
-k = 1
-management_map = {}
-
-for items in available_management:
-    print(f"{k}. {items['intervention'].replace('_', ' ')}")
-    management_map[k] = items['intervention']
-    k += 1
-
-selected_managements = input("Enter the numbers corresponding to your chosen management interventions, separated by commas: (e.g. 1,3,5): ").split(",")
-
-print("You have selected the following management interventions:")
-
-for selection in selected_managements:
-    intervention = management_map.get(int(selection.strip()))
-    for management in available_management:
-        if management['intervention'] == intervention:
-            print(f"- {intervention.replace('_', ' ')}: {management['phase_tag'].replace('_', ' ')}")
