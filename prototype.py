@@ -23,7 +23,7 @@ def _profile_parser(profile_string):
         'blood_pressure': (random.randint(int(bp_min), int(bp_max))),
         'respiratory_rate': (random.randint(int(rr_min), int(rr_max))),
         'temperature': round(random.uniform(float(temp_min), float(temp_max)), 1),
-        'spo2_min': (random.randint(int(spo2_min), int(spo2_max))),
+        'spo2': (random.randint(int(spo2_min), int(spo2_max))),
         'ttk': ttk
     }
 
@@ -44,7 +44,7 @@ def _symptoms_parser(symptoms_string):
             duration = random.uniform(float(duration_min), float(duration_max))
 
         symptom_profile = {
-        'symptoms': parameters[0],
+        'chief_complaint': parameters[0],
         'duration': round(duration, 1),
         'character': parameters[2],
         'location': parameters[3],
@@ -121,8 +121,8 @@ def _diagnosis_parser(diagnosis_string):
 
         diagnosis_profile = {
             'pathology': parameters[0],
-            'logic_gate': parameters[1],
-            'error_rationale': parameters[2],
+            'logic_gate': parameters[1].replace('_', ' '),
+            'error_rationale': parameters[2].replace('_', ' ')
         }
 
         diagnosis_lib.append(diagnosis_profile)
@@ -204,14 +204,43 @@ with open('clinico.tsv', 'r') as file:
         case = clinical_case(row)
         case_lib.append(case)
 
-for case in case_lib:
-    print(case.id)
-    print(case.profile[0])
-    print(case.symptoms)
-    print(case.exams)
-    print(case.labs)
-    print(case.diagnosis)
-    print(case.management)
-    print(case.feedback)
+active_case = random.choice(case_lib)
 
-    break
+#print(active_case.id)
+#print(active_case.profile)
+#print(active_case.symptoms)
+
+
+print("Case 01:")
+print("-"*50)
+
+if active_case.symptoms[0]['duration'] == 1:
+    time = "day"
+elif active_case.symptoms[0]['duration'] > 1 and active_case.symptoms[0]['duration'] < 7:
+    count = round(active_case.symptoms[0]['duration'])
+    time = f"{count} days"
+elif active_case.symptoms[0]['duration'] >= 7 and active_case.symptoms[0]['duration'] < 30:
+    count = round(active_case.symptoms[0]['duration'] / 7)
+    time = f"{count} weeks"
+elif active_case.symptoms[0]['duration'] >= 30 and active_case.symptoms[0]['duration'] < 365:
+    count = round(active_case.symptoms[0]['duration'] / 30)
+    time = f"{count} months"
+elif active_case.symptoms[0]['duration'] >= 365:
+    count = round(active_case.symptoms[0]['duration'] / 365)
+    time = f"{count} years"
+
+print(f"A {active_case.profile['age']} year old {active_case.profile['sex']} presents to the emergency department with {active_case.symptoms[0]['chief_complaint'].replace('_', ' ')} for {time}.")
+
+print("History of Presenting Complaint:")
+
+for symptom in active_case.symptoms:
+
+    print(f"- {symptom['chief_complaint'].replace('_', ' ')}: {symptom['character'].replace('_', ' ')}, location: {symptom['location'].replace('_', ' ')}, exacerbated by: {symptom['exacerbating_factors'].replace('_', ' ')}, relieved by: {symptom['relieving_factors'].replace('_', ' ')}, and is currently {symptom['severity'].replace('_', ' ')} out of 10 in severity.")
+
+print("Initial Findings:")
+
+for vitals in active_case.profile:
+    if vitals == 'age' or vitals == 'sex' or vitals == 'ttk':
+        continue
+
+    print(f"- {vitals.replace('_', ' ').title()}: {active_case.profile[vitals]}")
