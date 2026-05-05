@@ -3,31 +3,28 @@ import random
 
 case_lib = []
 
-def _management_parser(management_string):
 
 
-    management_lib = []
+def _feedback_parser(feedback_string):
 
-    management_list = management_string.split('||')
 
-    for management_list in management_list:
-        parameters = [parameter.strip() for parameter in management_list.split('|')]
+    feedback_lib = []
 
-        if len(parameters) < 3:
-            continue
 
-        management_profile = {
-            'phase_tag': parameters[0],
-            'intervention': parameters[1],
-            'route_of_administration': parameters[2],
-            'dosing': parameters[3],
-            'protocol': parameters[4],
-            'mechanism_of_action': parameters[5]
-        }
+    parameters = [parameter.strip() for parameter in feedback_string.split('|')]
 
-        management_lib.append(management_profile)
 
-    return management_lib
+    feedback_profile = {
+        'meta_pathology': parameters[0],
+        'difficulty': parameters[1],
+        'pathophysiology': parameters[2],
+        'positive_feedback': parameters[3],
+        'negative_feedback': parameters[4],
+    }
+
+    feedback_lib.append(feedback_profile)
+
+    return feedback_lib
 
 class clinical_case:
     def __init__(self, piped_row):
@@ -37,8 +34,8 @@ class clinical_case:
 #        self.exams = _exams_parser(piped_row['EXAM_Matrix'])
 #        self.labs = _labs_parser(piped_row['LAB_Matrix'])
 #        self.diagnosis = _diagnosis_parser(piped_row['DDX_Matrix'])
-        self.management = _management_parser(piped_row['MNG_Matrix'])
-#        self.feedback = _feedback_parser(piped_row['EDU_Matrix'])
+#        self.management = _management_parser(piped_row['MNG_Matrix'])
+        self.feedback = _feedback_parser(piped_row['EDU_Matrix'])
 #        self.time_to_critical = self.profile['ttk']
 
 with open('clinico.tsv', 'r') as file:
@@ -51,5 +48,5 @@ with open('clinico.tsv', 'r') as file:
 
 
 for case in case_lib:
-    print(case.management)
+    print(case.feedback)
     break

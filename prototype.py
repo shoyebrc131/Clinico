@@ -139,7 +139,7 @@ def _management_parser(management_string):
     for management_list in management_list:
         parameters = [parameter.strip() for parameter in management_list.split('|')]
 
-        if len(parameters) < 3:
+        if len(parameters) < 6:
             continue
 
         management_profile = {
@@ -156,7 +156,25 @@ def _management_parser(management_string):
     return management_lib
 
 def _feedback_parser(feedback_string):
-    return feedback_string.split('|')
+
+
+    feedback_lib = []
+
+
+    parameters = [parameter.strip() for parameter in feedback_string.split('|')]
+
+
+    feedback_profile = {
+        'meta_pathology': parameters[0],
+        'difficulty': parameters[1],
+        'pathophysiology': parameters[2],
+        'positive_feedback': parameters[3],
+        'negative_feedback': parameters[4],
+    }
+
+    feedback_lib.append(feedback_profile)
+
+    return feedback_lib
 
 #create a clinical case object for storing each case and its attributes
 
@@ -188,11 +206,12 @@ with open('clinico.tsv', 'r') as file:
 
 for case in case_lib:
     print(case.id)
-    print(case.profile)
+    print(case.profile[0])
     print(case.symptoms)
     print(case.exams)
     print(case.labs)
     print(case.diagnosis)
     print(case.management)
+    print(case.feedback)
 
     break
