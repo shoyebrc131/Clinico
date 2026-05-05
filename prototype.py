@@ -2,8 +2,6 @@ import csv, random
 
 
 
-#import the data from the csv
-
 #create a parser function
 
 def _profile_parser(profile_string):
@@ -83,7 +81,31 @@ def _exams_parser(exams_string):
     return exam_lib
 
 def _labs_parser(labs_string):
-    return labs_string.split('|')
+
+
+    lab_lib = []
+
+    lab_list = labs_string.split('||')
+
+    for lab_list in lab_list:
+        parameters = [parameter.strip() for parameter in lab_list.split('|')]
+
+        if len(parameters) < 7:
+            continue
+
+        lab_profile = {
+            'modality': parameters[0],
+            'tier': parameters[1],
+            'test_name': parameters[2],
+            'value': parameters[3],
+            'unit': parameters[4],
+            'clinical_interpretation': parameters[5],
+            'time_penalty_cost': int(parameters[6])
+        }
+
+        lab_lib.append(lab_profile)
+
+    return lab_lib
 
 def _diagnosis_parser(diagnosis_string):
     return diagnosis_string.split('|')
@@ -112,6 +134,8 @@ class clinical_case:
 
 case_lib = []
 
+#import the data from the csv
+
 with open('clinico.tsv', 'r') as file:
     reader = csv.DictReader(file, delimiter='\t')
 
@@ -125,5 +149,6 @@ for case in case_lib:
     print(case.profile)
     print(case.symptoms)
     print(case.exams)
+    print(case.labs)
 
     break
