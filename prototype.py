@@ -1,5 +1,7 @@
 import csv, random
 
+
+
 #import the data from the csv
 
 #create a parser function
@@ -30,7 +32,31 @@ def _profile_parser(profile_string):
     return patient_profile
 
 def _symptoms_parser(symptoms_string):
-    return symptoms_string.split('|')
+
+    symptoms_lib = []
+    
+    for symptoms_list in symptoms_string.split('||'):
+        parameters = symptoms_list.split('|')
+
+        duration_min, duration_max = float(parameters[1].split('-')[0]), float(parameters[1].split('-')[1])
+
+        if duration_min.is_integer() and duration_max.is_integer():
+            duration = random.randint(int(duration_min), int(duration_max))
+        else:
+            duration = random.uniform(float(duration_min), float(duration_max))
+
+        symptom_profile = {
+        'symptoms': parameters[0],
+        'duration': round(duration, 1),
+        'character': parameters[2],
+        'location': parameters[3],
+        'exacerbating_factors': parameters[4],
+        'relieving_factors': parameters[5],
+        'severity': parameters[6]
+        }
+
+        symptoms_lib.append(symptom_profile)
+    return symptoms_lib
 
 def _exams_parser(exams_string):
     return exams_string.split('|')
@@ -74,8 +100,8 @@ with open('clinico.tsv', 'r') as file:
         case_lib.append(case)
 
 for case in case_lib:
-    print(case.id)
+    print(case.id[2:5])
     print(case.profile)
+    print(case.symptoms)
 
     break
-
