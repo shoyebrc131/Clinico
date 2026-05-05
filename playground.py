@@ -1,49 +1,40 @@
 import csv
 import random
 
+from prototype import _symptoms_parser
+
 case_lib = []
 
-def _symptoms_parser(symptoms_string):
+def _exams_parser(exams_string):
 
-    symptoms_lib = []
-    
-    for symptoms_list in symptoms_string.split('||'):
-        symptoms_list = symptoms_list.strip()
-        if not symptoms_list:
+    exam_lib = []
+
+    exam_list = exams_string.split('||')
+
+    for exam_list in exam_list:
+        parameters = [parameter.strip() for parameter in exam_list.split('|')]
+
+        if len(parameters) < 5:
             continue
 
-        parameters = [field.strip() for field in symptoms_list.split('|')]
-        if len(parameters) != 7:
-            continue
-
-        duration_min_text, duration_max_text = parameters[1].split('-', 1)
-        duration_min = float(duration_min_text)
-        duration_max = float(duration_max_text)
-
-        if duration_min.is_integer() and duration_max.is_integer():
-            duration = random.randint(int(duration_min), int(duration_max))
-        else:
-            duration = random.uniform(duration_min, duration_max)
-
-        symptom_profile = {
-        'symptoms': parameters[0],
-        'duration': duration,
-        'characteristics': parameters[2],
-        'location': parameters[3],
-        'exacerbating_factors': parameters[4],
-        'relieving_factors': parameters[5],
-        'severity': parameters[6]
+        exam_profile = {
+            'physiological_system': parameters[0],
+            'examination': parameters[1],
+            'findings': parameters[2],
+            'priority': parameters[3],
+            'notes': parameters[4]
         }
 
-        symptoms_lib.append(symptom_profile)
-    return symptoms_lib
+        exam_lib.append(exam_profile)
+
+    return exam_lib
 
 class clinical_case:
     def __init__(self, piped_row):
 #        self.id = piped_row['META_ID']
 #        self.profile = _profile_parser(piped_row['BASE_Matrix'])
-        self.symptoms = _symptoms_parser(piped_row['HPI_Matrix'])
-#        self.exams = _exams_parser(piped_row['EXAM_Matrix'])
+#        self.symptoms = _symptoms_parser(piped_row['HPI_Matrix'])
+         self.exams = _exams_parser(piped_row['EXAM_Matrix'])
 #        self.labs = _labs_parser(piped_row['LAB_Matrix'])
 #        self.diagnosis = _diagnosis_parser(piped_row['DDX_Matrix'])
 #        self.management = _management_parser(piped_row['MNG_Matrix'])
@@ -61,4 +52,4 @@ with open('clinico.tsv', 'r') as file:
 
 
 for case in case_lib:
-    print(case.symptoms)
+    print(case.exams)

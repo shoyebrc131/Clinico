@@ -59,7 +59,28 @@ def _symptoms_parser(symptoms_string):
     return symptoms_lib
 
 def _exams_parser(exams_string):
-    return exams_string.split('|')
+
+    exam_lib = []
+
+    exam_list = exams_string.split('||')
+
+    for exam_list in exam_list:
+        parameters = [parameter.strip() for parameter in exam_list.split('|')]
+
+        if len(parameters) < 5:
+            continue
+
+        exam_profile = {
+            'physiological_system': parameters[0],
+            'modality': parameters[1],
+            'findings': parameters[2],
+            'priority': parameters[3],
+            'clinical_caveat': parameters[4]
+        }
+
+        exam_lib.append(exam_profile)
+
+    return exam_lib
 
 def _labs_parser(labs_string):
     return labs_string.split('|')
@@ -100,8 +121,9 @@ with open('clinico.tsv', 'r') as file:
         case_lib.append(case)
 
 for case in case_lib:
-    print(case.id[2:5])
+    print(case.id)
     print(case.profile)
     print(case.symptoms)
+    print(case.exams)
 
     break
